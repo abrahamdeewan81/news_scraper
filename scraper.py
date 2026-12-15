@@ -239,6 +239,34 @@ class SheetNewsScraper:
                     f"{site_name}: {e}"
                 )
 
+        # Custom RSS feed outside JSON configs
+        print(
+            "\n🚀 Starting: The Follow Up (RSS)"
+        )
+
+        try:
+
+            rss_articles = self.scrape_thefollowup_rss()
+
+            total_found += len(rss_articles)
+
+            saved = self.save_articles(rss_articles)
+
+            total_saved += saved
+
+            print(
+                f"📊 The Follow Up (RSS): "
+                f"found={len(rss_articles)} | "
+                f"saved={saved}"
+            )
+
+        except Exception as e:
+
+            print(
+                f"❌ Error processing "
+                f"The Follow Up (RSS): {e}"
+            )
+
         print(
             f"\n🎉 Done. "
             f"Total found={total_found}, "
@@ -719,7 +747,110 @@ class SheetNewsScraper:
 
 
         return articles
+    
+    
+    # ========================================================
+    # SCRAPE THE FOLLOW UP RSS (OUTSIDE JSON CONFIGS)
+    # ========================================================
 
+    def scrape_thefollowup_rss(
+        self,
+        rss_url="https://thefollowup.in/rss-v1-category-1.xml",
+        limit=25
+    ):
+        articles = []
+        headers = {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/139.0.0.0 Safari/537.36"
+            ),
+            "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+        }
+
+        try:
+            response = requests.get(rss_url, headers=headers, timeout=20)
+            response.raise_for_status()
+
+            soup = BeautifulSoup(response.content, "xml")
+            items = soup.find_all("item")
+            print(f"🔍 Found {len(items)} RSS items in The Follow Up")
+
+            seen_links = set()
+
+            for item in items[:limit]:
+                title_el = item.find("title")
+                link_el = item.find("link")
+                desc_el = item.find("description")
+                pub_el = item.find("pubDate")
+                author_el = item.find("dc:creator") or item.find("author")
+
+                title = title_el.get_text(strip=True) if title_el else None
+                link = link_el.get_text(strip=True).rstrip("/") if link_el else None
+
+                # Clean HTML tags/CDATA from <description> and map to "snippet"
+                snippet = None
+                if desc_el:
+                    raw_desc = desc_el.get_text(" ", strip=True)
+                    snippet = BeautifulSoup(raw_desc, "html.parser").get_text(" ", strip=True)
+
+                author = author_el.get_text(strip=True) if author_el else None
+
+                # Extract image from <media:content>, <enclosure>, or <img> inside <description>
+                image = None
+                media_el = item.find("media:content") or item.find("enclosure")
+                if media_el and media_el.get("url"):
+                    image = media_el.get("url").strip()
+                elif desc_el:
+                    desc_html = BeautifulSoup(desc_el.get_text(), "html.parser")
+                    img_tag = desc_html.find("img")
+                    if img_tag and img_tag.get("src"):
+                        image = img_tag["src"].strip()
+
+                # Parse <pubDate> directly from XML (falls back to article page if missing)
+                published_date = None
+                if pub_el and pub_el.get_text(strip=True):
+                    published_date = self.parse_date(pub_el.get_text(strip=True))
+                if not published_date and link:
+                    published_date = self.get_article_published_date(link)
+
+                data = {
+                    "source": "The Follow Up",
+                    "title": title,
+                    "link": link,
+                    "date_text": DateParser.format(published_date),
+                    "snippet": snippet,
+                    "author": author,
+                    "image": image,
+                    "published_date": published_date,
+                    "scraped_at": DateParser.format(now_ist()),
+                }
+
+                # Checks title length and checks link against Google Sheet's existing_links
+                if not self.is_valid(data):
+                    continue
+
+                if link in seen_links:
+                    print(f"⏩ Skipping duplicate: {link}")
+                    continue
+                seen_links.add(link)
+
+                # Apply the same 25-hour cutoff
+                if data.get("published_date") and data["published_date"] < self.cutoff_time:
+                    print(
+                        f"⏩ Skipping old article: "
+                        f"{data.get('title', '')[:70]} | {data['published_date']}"
+                    )
+                    continue
+
+                articles.append(data)
+
+        except Exception as e:
+            print(f"⚠️ RSS scrape error for {rss_url}: {e}")
+
+        return articles
+    
+    
     # ========================================================
     # EXTRACT ARTICLE FROM DOM
     # ========================================================
