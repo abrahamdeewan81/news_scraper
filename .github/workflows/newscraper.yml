@@ -1,10 +1,6 @@
-<!--
-/*
 name: New job scraping
 
 on:
-  schedule:
-    - cron: "0 2-17 * * *"
   workflow_dispatch:
 
 permissions:
@@ -34,4 +30,3 @@ jobs:
 
       - name: Run scraper
         run: python scraper.py
-        */  -->
