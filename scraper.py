@@ -25,7 +25,7 @@ from playwright.sync_api import sync_playwright
 
 import gspread
 from gspread.exceptions import APIError
-from oauth2client.service_account import ServiceAccountCredentials
+
 
 
 # ---------------- CONFIG ----------------
@@ -51,26 +51,8 @@ def now_ist():
 # GOOGLE SHEET AUTH
 # ============================================================
 
-GSHEET_CREDS_JSON = os.environ.get("GSHEET_CREDS")
-
-if not GSHEET_CREDS_JSON:
-    raise RuntimeError("Environment variable GSHEET_CREDS is not set!")
-
 creds_dict = json.loads(GSHEET_CREDS_JSON)
-
-scope = [
-    "https://spreadsheets.google.com/feeds",
-    "https://www.googleapis.com/auth/drive",
-]
-
-creds = ServiceAccountCredentials.from_json_keyfile_dict(
-    creds_dict,
-    scope
-)
-
-gc = gspread.authorize(creds)
-
-sheet = gc.open_by_key(SPREADSHEET_ID).sheet1
+gc = gspread.service_account_from_dict(creds_dict)
 
 
 # ============================================================
