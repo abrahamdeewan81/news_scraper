@@ -51,18 +51,11 @@ def now_ist():
 # GOOGLE SHEET AUTH
 # ============================================================
 
+gsheet_creds_json = os.environ.get("GSHEET_CREDS")
+if not gsheet_creds_json:
+    raise RuntimeError("Missing GSHEET_CREDS_JSON environment variable")
 
-gsheet_creds = os.environ.get("GSHEET_CREDS")
-if not gsheet_creds:
-    raise RuntimeError("Missing GSHEET_CREDS environment variable")
-
-creds_dict = json.loads(gsheet_creds)
-gc = gspread.service_account_from_dict(creds_dict)
-
-
-
-
-creds_dict = json.loads(GSHEET_CREDS)
+creds_dict = json.loads(gsheet_creds_json)
 gc = gspread.service_account_from_dict(creds_dict)
 
 
