@@ -51,7 +51,7 @@ def now_ist():
 # GOOGLE SHEET AUTH
 # ============================================================
 
-creds_dict = json.loads(GSHEET_CREDS_JSON)
+creds_dict = json.loads(GSHEET_CREDS)
 gc = gspread.service_account_from_dict(creds_dict)
 
 
