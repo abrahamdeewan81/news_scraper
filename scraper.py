@@ -57,7 +57,7 @@ if not gsheet_creds_json:
 
 creds_dict = json.loads(gsheet_creds_json)
 gc = gspread.service_account_from_dict(creds_dict)
-
+sheet = gc.open_by_key(SPREADSHEET_ID).worksheet(SHEET_NAME)
 
 # ============================================================
 # EXISTING LINKS
