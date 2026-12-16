@@ -30,7 +30,7 @@ from gspread.exceptions import APIError
 
 # ---------------- CONFIG ----------------
 
-SHEET_NAME = "jharkhand_news"
+SHEET_NAME = "Sheet1"
 CONFIG_DIR = "config"
 SPREADSHEET_ID = "1y_DXPvLZVC843ED6mXmCq2NsL5pF83JJSi_6C0W3L98"
 
